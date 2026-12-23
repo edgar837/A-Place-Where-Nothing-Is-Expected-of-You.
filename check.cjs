@@ -17,7 +17,7 @@ const visit = async (browser, prepare) => {
       await new Promise(requestAnimationFrame);
       return [far, near].every(({gl}) => gl.getProgramParameter(gl.getParameter(gl.CURRENT_PROGRAM), gl.LINK_STATUS) && !gl.getError());
     }), 'the garden can be drawn');
-    await page.evaluate('far = null');                                   // that is enough drawing: it is slow without a graphics card, and the rest is about what can be touched
+    await page.evaluate('kept = far; far = null');                                   // that is enough drawing: it is slow without a graphics card, and the rest is about what can be touched
     await page.tap('#intro'); await page.tap('#enter');
   };
   const press = async (id, name) => { await page.locator(`#${id}-open button`, {hasText: name}).tap(); await page.waitForFunction(id => where !== id, id); };   // until the closing is finished
@@ -89,8 +89,23 @@ const voice = async browser => {
   await press('moon', 'goodnight'); assert(await page.evaluate('speaking === null && goal.hum === 0'), 'the voice stops when she leaves');
 };
 
+const wishes = async browser => {
+  const {page} = await visit(browser);
+  const {sky, water, darker, moon, came} = await page.evaluate(() => {
+    const {gl} = kept, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, was = {sky: 0, water: 0, darker: 0, moon: 9};
+    const picture = () => { const p = new Uint8Array(w * h * 4); kept.light(); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
+    const before = picture(); stars[0] = {x: 0, y: .46, way: -.4, long: 2, born: T - .9}; const after = picture();
+    for (let i = 1; i < before.length; i += 4) { const more = after[i] - before[i]; if (more > 40) was[i / 4 / w > h / 2 * (1 + HZ) ? 'sky' : 'water']++; if (more < -5) was.darker++; }
+    for (let i = 0; i < 300; i++) { shoot(); for (let a = 0; a < 1; a += .05) { stars[0].born = T - a * stars[0].long; const [x, y] = streaks(); was.moon = Math.min(was.moon, Math.hypot(x - .2, y - .58)); } }
+    const again = requestAnimationFrame; window.requestAnimationFrame = () => 0; wish = T; stars.forEach(s => s.born = -99); frame(last + 50); window.requestAnimationFrame = again;
+    return {...was, came: stars[0].born === T};
+  });
+  assert(sky > 30, `a shooting star can be seen (${sky})`); assert(water > 30, `and so can its reflection (${water})`); assert.equal(darker, 0, 'it only ever adds light');
+  assert(moon > .14, `it stays clear of the moon (${moon})`); assert(came, 'when it is time, one comes');
+};
+
 (async () => {
   const browser = await chromium.launch({args: ['--autoplay-policy=no-user-gesture-required']});
-  try { await Promise.all([everything, pond, voice].map(t => t(browser).then(() => console.log('ok', t.name)))); }
+  try { await Promise.all([everything, pond, voice, wishes].map(t => t(browser).then(() => console.log('ok', t.name)))); }
   finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e.message); process.exit(1); });

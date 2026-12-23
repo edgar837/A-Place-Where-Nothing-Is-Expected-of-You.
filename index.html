@@ -194,6 +194,23 @@ const flies = $$('#fireflies li').map((li, i, all) => {
 const drops = Array.from({length: 6}, () => [0, 0, -99]);
 const drop = (x, z) => { drops.unshift([x, z, T]); drops.pop(); };
 
+// now and then a shooting star, sometimes two or three together; beside the moon, and low enough to be mirrored where the water is open
+const stars = Array.from({length: 3}, () => ({born: -99})), any = (a, b) => a + (b - a) * Math.random();
+let wish = Infinity;
+const shoot = () => {
+  let x, y, way, off;
+  do {
+    x = any(-.2, .5); y = any(.42, .62); way = Math.random() < .5 ? -any(.3, .6) : Math.PI + any(.3, .6);
+    off = Math.abs((x - .2) * Math.sin(way) - (y - .58) * Math.cos(way));
+  } while (off < .15);
+  stars.unshift({x, y, way, born: T, long: any(1.5, 2.3)}); stars.pop();
+  wish = T + (Math.random() < .3 ? any(.4, 1.3) : any(7, 18));
+};
+const streaks = () => stars.flatMap(s => {
+  const a = (T - s.born) / s.long, gone = (1 - (1 - a) ** 1.7 - .5) * .85;
+  return a < 1 ? [s.x + Math.cos(s.way) * gone, s.y + Math.sin(s.way) * gone, s.way, Math.min(1, a * 6) * (1 - a) ** .8] : [0, 0, 0, 0];
+});
+
 const SHORE = `float shore(float x){ return 2. + 5.*(1.-exp(-.75*max(.45-x,0.))) + .18*pow(max(x-.8,0.),1.5); }`;
 const shore = x => 2 + 5 * (1 - Math.exp(-.75 * Math.max(.45 - x, 0))) + .18 * Math.max(x - .8, 0) ** 1.5;
 const HEAD = `#version 300 es
@@ -212,6 +229,18 @@ const vec2 MOON = vec2(.2,.58);
 const vec3 SILVER = vec3(.60,.60,.92);
 float fbm(vec2 p){ return n(p)*.5 + n(p*2.1+7.)*.25 + n(p*4.3+3.)*.15 + n(p*8.7)*.1; }
 float crown(float x){ return abs(2.*n(vec2(x,1.7))-1.); }
+
+uniform vec4 star[3];                                                    // shooting stars: where, which way, how bright
+vec3 falling(vec2 p, float wide){
+  vec3 c = vec3(0);
+  for (int i=0; i<3; i++) if (star[i].w > 0.) {
+    vec2 v = p-star[i].xy, to = vec2(cos(star[i].z), sin(star[i].z));
+    float back = -dot(v,to), tail = max(back,0.), off = dot(v,vec2(-to.y,to.x))/wide;
+    c += star[i].w*(mix(vec3(1.,.97,.92), vec3(.55,.66,1.), fade(0.,.25,tail))*fade(-.006,.004,back)*exp(-tail*6.-off*off*9e4*(1.+tail*8.))*1.3
+       + vec3(.80,.86,1.)*(exp(-dot(v,v)/(wide*wide)*2e4)/sqrt(wide)+.16*exp(-length(v)*26.)));
+  }
+  return c*fade(.20,.34,p.y);                                            // behind the hills
+}
 
 vec3 sky(vec2 p){
   float r = length(p-MOON)/.085;
@@ -236,7 +265,7 @@ vec3 sky(vec2 p){
 void main(){
   vec2 p = (2.*gl_FragCoord.xy-R)/R.y; p.y -= ${HZ};
   vec3 c;
-  if (p.y > 0.) c = sky(p);
+  if (p.y > 0.) c = sky(p)+falling(p,1.);
   else {
     float d = (1.+cam.y)/(-p.y+1e-3);
     vec2 g = vec2(p.x*d, d) + cam.xz;                                    // the spot on the ground being looked at
@@ -258,6 +287,7 @@ void main(){
     vec3 water = sky(q)*mix(vec3(.90,.92,1.), vec3(.42,.46,.62), fade(0.,.6,-p.y));
     float aside = (p.x-MOON.x)/(.05-.22*p.y), path = exp(-aside*aside);
     water += vec3(.95,.90,1.)*path*fade(.30,.72,n(g*vec2(7.,20.)+vec2(0.,T*.9))*n(g*vec2(12.,31.)-vec2(T*.3,T*.7))+w.y*.25)*(.85-.45*rain)*exp(-d*.03)*fade(.4,1.9,d);
+    water += falling(vec2(p.x+w.x*.03, (-p.y-.024)*2.2+w.y*.05), 6.)*2.2;
     for (int i=0; i<${flies.length}; i++) {
       vec2 v = vec2(p.x-fly[i].x+w.x*.03, p.y+max(fly[i].y-${HZ},-.1)*.5+.10+w.y*.05)*vec2(26.,7.);
       water += vec3(1.,.70,.34)*fly[i].z*exp(-dot(v,v))*.30;
@@ -434,7 +464,7 @@ const studio = (id, vs, fs, options) => {
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     for (const [k, v] of Object.entries({A, T, rain: now.rain, hum: now.hum, bloom: now.bloom})) gl.uniform1f(u(k), v);
     gl.uniform2f(u('R'), gl.canvas.width, gl.canvas.height); gl.uniform3f(u('cam'), now.x, now.y, now.z);
-    gl.uniform3fv(u('fly'), flies.flatMap(f => [f.x, f.y, f.glow])); gl.uniform3fv(u('drops'), drops.flat());
+    gl.uniform3fv(u('fly'), flies.flatMap(f => [f.x, f.y, f.glow])); gl.uniform3fv(u('drops'), drops.flat()); gl.uniform4fv(u('star'), streaks());
   }};
 };
 const build = () => {
@@ -478,6 +508,7 @@ const frame = t => {
   const before = last, dt = Math.min(t - last, 50) / 1000; last = t;
   if (still) Object.assign(now, goal); else { T += dt; drift(dt); }
   if (T > ripple) { drop(.3 + Math.random() * 1.2, 2.8 + Math.random() * 2.5); ripple = T + 6 + Math.random() * 6; }
+  if (T > wish) shoot();
   if (speaking) { ear.getFloatTimeDomainData(heard); goal.hum = Math.min(1.3, 7 * Math.sqrt(heard.reduce((s, v) => s + v * v, 0) / heard.length)); }
   // phones that struggle get a softer picture, not a slower one
   tired = Math.max(0, tired + (t - before > 36 ? Math.min((t - before) / 36, 20) : -1)); if (tired > 80 && sharp > .5) { sharp *= .8; tired = 0; fit(); }
@@ -607,7 +638,7 @@ for (const p of $$('#intro p')) {
 $('#intro').style.setProperty('--n', words);
 $('#intro').onclick = () => $('#intro').classList.add('all');            // a tap finishes the sentence sooner
 $('#enter').onclick = async () => {
-  inside = true; $('#intro').classList.add('gone'); $('#garden').inert = false; document.body.classList.add('inside');
+  inside = true; wish = T + 7; $('#intro').classList.add('gone'); $('#garden').inert = false; document.body.classList.add('inside');
   if (navigator.audioSession) navigator.audioSession.type = 'playback';  // iPhones: play even with the ringer off
   ctx = new AudioContext(); ctx.resume(); ear = ctx.createAnalyser(); channel('rain', rainfall, true);
   const m = await music; if (m) channel('music', m, true);

@@ -1,6 +1,6 @@
 # A Place Where Nothing Is Expected of You.
 
-A night garden to rest in. A bench with rain, a pond that keeps what is written on it, fireflies, a lily with a letter in it, and a moon that says goodnight. Nothing to finish.
+A night garden to rest in. A bench with rain, a pond that keeps what is written on it, fireflies, a lily with a letter in it, a moon that says goodnight, and now and then a shooting star, in the sky and on the water. Nothing to finish.
 
 ## Make it yours
 
