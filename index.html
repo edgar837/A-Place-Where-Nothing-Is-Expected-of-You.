@@ -242,7 +242,7 @@ void main(){
     vec2 g = vec2(p.x*d, d) + cam.xz;                                    // the spot on the ground being looked at
     float in_ = min(g.y - shore(g.x) - .22*n(g*vec2(3.,1.)), (42.-g.y)*.1);
     float grass = n(vec2(p.x*70.+n(g*4.)*3., p.y*11.))*.55 + n(g*vec2(5.,2.5))*.45;
-    vec3 land = mix(vec3(.014,.022,.036), vec3(.075,.10,.125), grass*grass) * (.45+.8*exp(-abs(p.x-MOON.x)*1.3)) * fade(-1.,-.2,p.y);
+    vec3 land = mix(vec3(.012,.030,.036), vec3(.055,.115,.110), grass*grass) * (.45+.8*exp(-abs(p.x-MOON.x)*1.3)) * (.35+.65*fade(-1.,-.2,p.y));
     // waves, rings, rain
     vec2 w = vec2(n(g*3.+T*.35)-.5, n(g*vec2(2.,5.)+vec2(T*.2,-T*.5))-.5) + .5*vec2(n(g*9.-T*.5)-.5, n(g*vec2(6.,14.)+T*.6)-.5);
     for (int i=0; i<6; i++) {
@@ -281,7 +281,7 @@ void main(){
   float u = q.x, v = q.y, k = a.w;
   vec3 P = a.xyz; N = vec3(0,0,-1);
   float wind = sin(T*.7+a.x*2.5)*.6 + sin(T*1.3+a.x*5.+a.z)*.4;
-  if (k < 3.) {                                                          // 0 petal, 1 leaf or grass, 2 stamen
+  if (k < 3.) {                                                          // 0 petal, 1 leaf (c.w: 1 grass, 2 grass in seed), 2 stamen
     float open = b.w < 0. ? bloom : b.w;
     vec3 ax = vec3(sin(b.x)*cos(b.y), sin(b.y), -cos(b.x)*cos(b.y)), e = vec3(cos(b.x),0.,sin(b.x));
     vec3 out_ = e*cos(b.z)+cross(ax,e)*sin(b.z), side = cross(ax,out_);
@@ -291,6 +291,10 @@ void main(){
     float th = mix(t.x,t.y,pow(u,1.5)), wide = c.y*(k > 1. ? (u > .93 ? 2.1 : .5) : pow(max(sin(3.1416*pow(u,.86)),0.),.78)), cup = 0.;
     if (k < 1.) { wide *= mix(.55,1.,open); cup = mix(.55,-.30,u)+sin(u*17.+c.z*40.+v*1.5)*.22*open*u; }
     vec3 in_ = ax*sin(th)-out_*cos(th);
+    if (k == 1. && c.w > 0.) {
+      vec3 up = out_*sin(th)+ax*cos(th); side = normalize(vec3(up.y,-up.x,.001));
+      wide = c.y*(c.w > 1. ? 1. : 1.-u*u); P.x += wind*.13*u*u*c.x;
+    }
     P += out_*s.x + ax*s.y + side*v*wide + in_*cup*v*v*wide;
     N = normalize(in_-side*2.*cup*v);
   } else if (k < 4.) {                                                   // stem, from a to b
@@ -317,7 +321,7 @@ void main(){
   float k = kind.x, u = uv.x, e = abs(uv.y);
   if (k > 5.) { o = vec4(vec3(.62,.68,.95)*.34*rain*(1.-e)*fade(0.,.3,u)*exp(-dist*.12), 0.); return; }
   vec3 see = normalize(V), n_ = normalize(N); bool inner = dot(n_,see) < 0.; if (!inner) n_ = -n_;
-  vec3 L = normalize(vec3(.22,.66,.70)), c; float through = .3;
+  vec3 L = normalize(vec3(.22,.66,.70)), c; float through = .3, edge = .22;
   if (k < 1.) {
     c = mix(vec3(.74,.17,.40), vec3(.93,.60,.74), fade(.0,.60,e*.9+u*.18));
     c = mix(c, vec3(1.,.90,.94), fade(.55,1.,e+u*u*.25));
@@ -328,7 +332,16 @@ void main(){
     c = mix(c, c*vec3(.72,.60,.68), fade(.10,.0,e)*.7);
     if (!inner) c = mix(c, vec3(.93,.70,.78), .55);
     c *= vec3(.93,.80,.90)*mix(1., .45+.55*fade(.2,.75,u), kind.z);
-    through = .62;
+    through = .62; edge = .30;
+  } else if (k < 2. && kind.z > 0.) {                                    // grass: dark at the root, silver where the moon reaches it
+    c = mix(vec3(.02,.09,.07), mix(vec3(.08,.36,.24), vec3(.27,.42,.17), kind.y*kind.y), u)*(uv.y > 0. ? 1.15 : .85);
+    c = mix(c, vec3(.50,.70,.64), u*u*u*.38);
+    if (kind.z > 1.) {                                                   // in seed: a thin stalk, then little grains on both sides
+      float s = u*2.-1.;
+      if (s < 0. ? e > .13 : e > .10 && (e > sin(3.1416*pow(s,.7)) || abs(fract(s*8.+(uv.y > 0. ? .5 : 0.)-e*.9)-.5) > .34)) discard;
+      if (s > 0.) c = mix(vec3(.17,.20,.15), vec3(.54,.48,.45), s);
+    }
+    c *= (.75+.75*exp(-abs(V.x-.2)*1.2))*(.78+.32*fade(.8,2.4,dist)); through = .7; edge = .06;
   } else if (k < 2.) { c = vec3(.10,.20,.15)*(.7+.6*kind.y)*(.8+.4*u); through = .55; }
   else if (k < 3.) c = u > .93 ? vec3(.40,.15,.06) : vec3(.72,.82,.56);
   else if (k < 4.) c = vec3(.10,.19,.13);
@@ -340,12 +353,12 @@ void main(){
   }
   float d = dot(n_,L), rim = pow(max(1.-abs(dot(n_,see)),0.),3.);
   vec3 lit = mix(vec3(.13,.13,.25), vec3(.30,.31,.50), .5+.5*n_.y) + vec3(.80,.80,1.)*(max(d,0.)+max(-d,0.)*through) + 1.5*(1.-exp(-warm));
-  c = c*lit + vec3(.42,.44,.70)*rim*(k < 1. ? .30 : .22);
+  c = c*lit + vec3(.42,.44,.70)*rim*edge;
   if (k < 3.) c *= mix(1., fade(-.02,.34,u)*.6+.4, k < 1. ? 1. : .8);                    // darker towards the heart
   o = vec4(mix(c, vec3(.17,.16,.32), fade(2.6,14.,dist)*.8), 1);
 }`;
 
-const parts = []; let dry = 0;
+const parts = [], blooms = []; let thin = 0, dry = 0;
 const put = (...v) => parts.push(...v);
 const flower = (x, y, z, yaw, pitch, size, open) => {
   for (let i = 0; i < 6; i++) put(x, y, z, 0, yaw, pitch, i * Math.PI / 3 + .25, open, size * (i % 2 ? 1 : 1.04), size * (i % 2 ? .31 : .22), rnd(), 1 - i % 2);
@@ -356,7 +369,11 @@ const lily = (x, z, tall, size, yaw, pitch, open = 1) => {
   const top = x + rnd(-.05, .05);
   put(x, 0, z, 3, top, tall, z, 0, 0, .008, 0, 0);
   for (let i = 0; i < 9; i++) { const u = .12 + i * .085; leaf(x + (top - x) * u * u, tall * u, z, rnd(.45, .8), rnd(.16, .26), rnd(.016, .024)); }
-  flower(top, tall, z, yaw, pitch, size, open);
+  flower(top, tall, z, yaw, pitch, size, open); blooms.push([top / z, (tall - 1) / z, size / z, z]);
+};
+const grass = (x, z, tall, wide, kind = 1) => {
+  for (const [fx, fy, r, fz] of blooms) if (z < fz && Math.abs(x / z - fx) < r * .8) tall = Math.min(tall, 1 + z * (fy - r * .35));   // lower in front of a flower
+  if (z < shore(x) && tall > (kind > 1 ? .35 : .04)) put(x, 0, z, 1, rnd(0, 6.28), 1.57, 0, rnd(.02, kind > 1 ? .22 : .45), tall, wide, rnd(), kind);
 };
 const box = (x, y, z, w, tall, deep) => {                                // part of the bench, turned a little to face the moon
   const s = Math.sin(-.36), c = Math.cos(-.36), at = (x, y, z) => [-.74 + x * c - z * s, y, 3.25 + x * s + z * c], o = at(x, y, z), to = (...p) => at(...p).map((v, i) => v - o[i]), r = rnd();
@@ -366,7 +383,7 @@ const box = (x, y, z, w, tall, deep) => {                                // part
   put(o[0] + long[0], o[1], o[2] + long[2], 4, ...back, 0, ...up, r);
 };
 const plant = () => {
-  parts.length = 0; seed = 11;
+  parts.length = blooms.length = 0; seed = 11;
   // the bench
   for (const x of [-.56, .50]) { box(x, 0, 0, .06, .66, .05); box(x, 0, .34, .06, .46, .05); box(x - .01, .44, 0, .08, .03, .40); }
   for (let i = 0; i < 4; i++) box(-.56, .295, .02 + i * .092, 1.12, .025, .078);
@@ -381,13 +398,24 @@ const plant = () => {
   for (let x = .62; x < A * 1.1; x += .085) for (const s of [-1, 1]) {
     const z = rnd(1.1, 2.3), bud = rnd() < .22; lily(s * (x + rnd(-.05, .05)) * z, z, rnd(.12, .42) + z * .10, bud ? .15 : rnd(.18, .30), -s * rnd(-.3, 1.2), bud ? 1.15 : rnd(-.15, .5), bud ? .02 : rnd(.75, 1));
   }
-  // grass, thick at the front and along the edge of the water
-  for (let i = 0; i < 260 + 340 * A; i++) {
-    const z = 1 + 1.1 * rnd() ** 1.4, x = rnd(-1, 1) * A * z * 1.1; if (z < shore(x)) leaf(x, 0, z, rnd(.0, .5), rnd(.10, .30), rnd(.004, .009));
+  // branches hanging into view, short above the moon
+  for (let i = 0; i < 30; i++) {
+    const z = rnd(1.5, 2.3), s = i % 4 ? -1 : 1, x = s * (A - rnd() ** 1.6 * .34), long = Math.min(rnd(.35, 1.2) * (s < 0 ? 1 : .55), Math.abs(x - .2) < .14 ? .36 : 2) * z;
+    put(x * z, 1 + 1.08 * z, z, 5, rnd(-.03, .05), 0, 0, 0, long, .042, rnd(), long * 17);
   }
-  for (let i = 0; i < 130 + 120 * A; i++) { const x = rnd(-1.4 - A, 1 + 2 * A); leaf(x, 0, shore(x) - rnd(-.05, .5), rnd(0, .4), rnd(.10, .26), rnd(.004, .009)); }
-  // branches hanging into view
-  for (let i = 0; i < 30; i++) { const z = rnd(1.5, 2.3), s = i % 4 ? -1 : 1, long = rnd(.35, 1.2) * z * (s < 0 ? 1 : .55); put(s * (A - rnd() ** 1.6 * .34) * z, 1 + 1.08 * z, z, 5, rnd(-.03, .05), 0, 0, 0, long, .042, rnd(), long * 17); }
+  thin = parts.length / 12;                                              // from here on, everything is thin enough for a simpler ribbon
+  // grass, nearest first, all the way to the water
+  const many = 1500 + 4200 * A;
+  for (let i = 0; i < many; i++) {
+    const z = 1 / (1.3 - 1.16 * ((i + rnd()) / many) ** .7), x = rnd(-1, 1) * A * z * 1.15, clump = 1 + .4 * Math.sin(x * 5.1 + z * 2.3) * Math.sin(z * 4.7 - x * 1.9);
+    grass(x, z, (z < 1 ? rnd(.20, .32) : rnd(.10, z < 2.2 ? .30 : .24)) * clump, rnd(.0025, .0050) * (.7 + .5 * z) * (rnd() < .1 ? 1.9 : 1));
+  }
+  for (let i = 0; i < 160 + 160 * A; i++) { const x = rnd(-1.4 - A, 1 + 2 * A), z = shore(x) - .4 * rnd() ** 2; grass(x, z - .01, rnd(.12, .27), rnd(.004, .007) * (.7 + .3 * z)); }   // thicker along the edge
+  // and some in seed, taller, in tufts at the sides, where they hide nothing
+  for (let i = 0; i < 4 + 14 * A; i++) {
+    const s = i % 3 ? -1 : 1, z = s < 0 ? rnd(1.7, 5.2) : rnd(1.5, 2.2), x = s * rnd(.40, A * 1.05) * z;
+    for (let j = 0; j < 5; j++) grass(x + rnd(-.12, .12), z + rnd(-.12, .12), rnd(.38, .64), .010 * (.7 + .2 * z), 2);
+  }
   dry = parts.length / 12;
   if (!still) for (let i = 0; i < 130 + 190 * A; i++) put(rnd(-A, A), 0, .7 + 4.5 * rnd() ** 1.6, 6, 0, 0, 0, 0, 0, 0, rnd(), 0);
 };
@@ -420,11 +448,16 @@ void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 
     if (i < U && j < S) { const k = i * (S + 1) + j; order.push(k, k + 1, k + S + 1, k + 1, k + S + 1, k + S + 2); }
   }
   near.size = order.length;
+  for (let i = 0; i < U; i += 3) { const k = i * (S + 1), up = 3 * (S + 1); order.push(k, k + S, k + up, k + S, k + up, k + up + S); }
+  near.draw = (from, to, size, at) => {
+    for (const i of [1, 2, 3]) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, from * 48 + (i - 1) * 16);
+    gl.drawElementsInstanced(gl.TRIANGLES, size, gl.UNSIGNED_SHORT, at * 2, to - from);
+  };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  for (const i of [1, 2, 3]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }
+  for (const i of [1, 2, 3]) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   fit();
 };
@@ -470,7 +503,7 @@ const frame = t => {
   if (far && near && (inside || first-- > 0)) {                          // while the dark still covers everything, only the first pictures are drawn
     far.light(); far.gl.drawArrays(far.gl.TRIANGLES, 0, 3);
     near.light(); near.gl.clear(near.gl.COLOR_BUFFER_BIT | near.gl.DEPTH_BUFFER_BIT);
-    near.gl.drawElementsInstanced(near.gl.TRIANGLES, near.size, near.gl.UNSIGNED_SHORT, 0, now.rain > .01 ? parts.length / 12 : dry);
+    near.draw(0, thin, near.size, 0); near.draw(thin, now.rain > .01 ? parts.length / 12 : dry, 36, near.size);
   }
 };
 

@@ -41,6 +41,14 @@ const everything = async browser => {
     await press(id, leave); assert(!await isOpen(id), `${id} closes`);
   }
   assert.equal(await page.locator('.fly').count(), await page.locator('#fireflies li').count());
+  const bare = await page.evaluate(() => {                               // from any spot on the bank, how far is the nearest blade of grass?
+    Object.assign(now, goal); const blades = []; let far = 0; for (let i = thin * 12; i < dry * 12; i += 12) blades.push(px(see(parts[i], 0, parts[i + 2])));
+    for (let i = 4; i < W; i += 12) for (let z = 1.05; z < 5; z *= 1.06) {
+      const x = (i - W / 2) / (H / 2) * z, [l, t] = px(see(x, 0, z)); if (z < shore(x)) far = Math.max(far, Math.min(...blades.map(b => Math.hypot(b[0] - l, b[1] - t))));
+    }
+    return far;
+  });
+  assert(bare < 20, `the bank is green everywhere (${bare}px)`);
   await page.tap('#piano'); assert.equal(await page.getAttribute('#piano', 'aria-pressed'), 'false');
 };
 
