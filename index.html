@@ -183,7 +183,7 @@ const drift = dt => { for (const k in now) {
 const see = (x, y, z) => [(x - now.x) / (z - now.z), HZ + (y - now.y - 1) / (z - now.z)];
 const px = ([x, y]) => [W / 2 + x * H / 2, H / 2 - y * H / 2];
 
-let called = null, gathered = false, speaking = null, ripple = 0, tired = 0;
+let called = null, gathered = false, speaking = null, ripple = 0, tired = 0, inside = false, first = 2;
 const REST = [-.05, -.35];                         // where one of them is resting, in the grass at the foot of the bench
 const flies = $$('#fireflies li').map((li, i, all) => {
   const el = document.createElement('button');
@@ -447,7 +447,7 @@ const frame = t => {
   if (T > ripple) { drop(.3 + Math.random() * 1.2, 2.8 + Math.random() * 2.5); ripple = T + 6 + Math.random() * 6; }
   if (speaking) { ear.getFloatTimeDomainData(heard); goal.hum = Math.min(1.3, 7 * Math.sqrt(heard.reduce((s, v) => s + v * v, 0) / heard.length)); }
   // phones that struggle get a softer picture, not a slower one
-  tired = Math.max(0, tired + (t - before > 36 ? 1 : -1)); if (tired > 80 && sharp > .5) { sharp *= .8; tired = 0; fit(); }
+  tired = Math.max(0, tired + (t - before > 36 ? Math.min((t - before) / 36, 20) : -1)); if (tired > 80 && sharp > .5) { sharp *= .8; tired = 0; fit(); }
   for (const f of flies) {
     const a = f.side * 3.14 + T * .05, [tx, ty] = f === called ? [0, .31] : gathered ? [REST[0] + Math.cos(a) * .19, REST[1] + Math.sin(a) * .10 + .02 * Math.sin(T * .5 + f.p)]
       : [f.side * Math.min(A, 1.5) * .84 + .06 * Math.sin(T * .23 + f.p) + .03 * Math.sin(T * .57 + f.p * 2), f.high + .05 * Math.sin(T * .31 + f.p * 1.7) + .02 * Math.sin(T * .8 + f.p)];
@@ -467,7 +467,7 @@ const frame = t => {
     const [x, y] = px(see(n.z * n.across + .05 * Math.sin(T * .13 + n.p), n.y, n.z));
     n.el.style.transform = `translate(${x}px,${y + 2.5 * Math.sin(T * .9 + n.p)}px) translate(-50%,-50%) scale(${H / 844 * Math.min(1.4, 3.8 / (n.z - now.z))}) rotate(${1.3 * Math.sin(T * .37 + n.p)}deg) perspective(420px) rotateX(36deg)`;
   }
-  if (far && near) {
+  if (far && near && (inside || first-- > 0)) {                          // while the dark still covers everything, only the first pictures are drawn
     far.light(); far.gl.drawArrays(far.gl.TRIANGLES, 0, 3);
     near.light(); near.gl.clear(near.gl.COLOR_BUFFER_BIT | near.gl.DEPTH_BUFFER_BIT);
     near.gl.drawElementsInstanced(near.gl.TRIANGLES, near.size, near.gl.UNSIGNED_SHORT, 0, now.rain > .01 ? parts.length / 12 : dry);
@@ -523,7 +523,13 @@ $('#pond').onclick = async e => {
 };
 
 /* ---- sound ---- (piano notes: Salamander Grand Piano by Alexander Holm, CC BY 3.0) */
-const fetched = url => fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new OfflineAudioContext(2, 1, 24000).decodeAudioData(b)).catch(() => null);
+// a sound is a file next to this page, or already inside it (one-file.cjs puts it at the very end, so wait for the end)
+const whole = new Promise(r => addEventListener('DOMContentLoaded', r));
+const bytes = name => {
+  const inside = document.getElementById(name)?.src;
+  return inside ? Uint8Array.from(atob(inside.split(',')[1]), c => c.charCodeAt()).buffer : fetch(name).then(r => r.ok ? r.arrayBuffer() : Promise.reject());
+};
+const fetched = name => whole.then(() => bytes(name)).then(b => new OfflineAudioContext(2, 1, 24000).decodeAudioData(b)).catch(() => null);
 const music = fetched('piano.mp3'), voice = fetched('goodnight.mp3');
 const heard = new Float32Array(1024), level = {};
 let ctx, ear, voiced = null, playing = true;
@@ -568,7 +574,7 @@ for (const p of $$('#intro p')) {
 $('#intro').style.setProperty('--n', words);
 $('#intro').onclick = () => $('#intro').classList.add('all');            // a tap finishes the sentence sooner
 $('#enter').onclick = async () => {
-  $('#intro').classList.add('gone'); $('#garden').inert = false; document.body.classList.add('inside');
+  inside = true; $('#intro').classList.add('gone'); $('#garden').inert = false; document.body.classList.add('inside');
   if (navigator.audioSession) navigator.audioSession.type = 'playback';  // iPhones: play even with the ringer off
   ctx = new AudioContext(); ctx.resume(); ear = ctx.createAnalyser(); channel('rain', rainfall, true);
   const m = await music; if (m) channel('music', m, true);

@@ -1,7 +1,9 @@
 // node check.cjs : walks through the garden on a phone-sized screen and tries everything in it. Needs Playwright.
+// node check.cjs garden.html : the same for the page made by one-file.cjs, which has to manage without any other file
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 
-const server = http.createServer((q, r) => fs.readFile(path.join(__dirname, q.url === '/' ? 'index.html' : q.url), (e, d) => {
+const alone = process.argv[2];
+const server = http.createServer((q, r) => fs.readFile(q.url === '/' ? alone || path.join(__dirname, 'index.html') : alone ? '' : path.join(__dirname, q.url), (e, d) => {
   r.writeHead(e ? 404 : 200, {'content-type': q.url === '/' ? 'text/html' : 'audio/mpeg'}); r.end(d);
 })).listen(0);
 

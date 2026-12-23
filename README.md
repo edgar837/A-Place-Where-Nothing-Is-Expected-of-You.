@@ -15,7 +15,9 @@ What is written on the pond is kept by the visitor's own browser and never sent 
 
 Run `python3 -m http.server` in this folder and open http://localhost:8000. Opened directly as a file, the piano and the voice stay silent.
 
-`node check.cjs` walks through the whole garden and tries everything in it (needs Playwright).
+`node one-file.cjs garden.html` makes the version for claude.ai: a single page with the sounds inside it, because a page with a second file may not open for someone who only has the link.
+
+`node check.cjs` walks through the whole garden and tries everything in it (needs Playwright). `node check.cjs garden.html` does the same for the single page.
 
 ## Credits
 
