@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Place Where Nothing Is Expected of You.</title>
+<meta name="claude:search" content="A quiet, moonlit night garden to wander in, with pink lilies, fireflies, a pond, a wooden bench and slow piano. Touch things to hear rain, read a letter or leave words floating on the water. There is no goal, score or ending. An interactive letter, a digital sanctuary, a calm place to rest.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sorts+Mill+Goudy:ital@1&display=block">
+<style>
+:root{color-scheme:dark;--night:#070917;--ink:#f8eaf0;--soft:#cdc3dc}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--night);color:var(--ink);font:italic 19px/1.6 "Sorts Mill Goudy","Iowan Old Style",Palatino,Georgia,serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,textarea{font:inherit;color:inherit;background:none;border:0;padding:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid #ffdca0;outline-offset:4px;border-radius:99px}
+[tabindex="-1"]:focus-visible{outline:0}
+small{font-size:16px;line-height:1.5;color:var(--soft)}
+
+/* the dark, and the sentence */
+#intro{position:fixed;inset:0;z-index:2;display:grid;align-content:center;justify-items:center;gap:1.1em;padding:24px;background:var(--night);text-align:center;transition:opacity 6s ease-in,visibility 6s}
+#intro p{max-width:20em;font-size:clamp(25px,5.4vmin,38px);line-height:1.42;text-wrap:balance}
+#intro span,#enter,#intro small{opacity:0}
+.ready #intro span{animation:appear 2.2s calc(var(--i)*.36s + .8s) both}
+.ready #enter{animation:appear 3s calc(var(--n)*.36s + 1.6s) both}
+.ready #intro small{animation:appear 3s calc(var(--n)*.36s + 2.6s) both}
+#intro.all *{animation-delay:0s!important;animation-duration:1.4s!important}
+#intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+
+/* the garden */
+#garden{position:fixed;inset:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:linear-gradient(#070a1e,#262247 48%,#0b1024 52%,#05070f)}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#garden::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 55% 40%,transparent 55%,rgba(3,4,14,.6))}
+#moon,#pond,#bench,#lily,#asleep,.fly,.note{position:absolute;left:0;top:0;border-radius:50%}
+#garden>button>span{position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;opacity:0;transition:opacity .8s;text-shadow:0 0 14px #070917,0 0 4px #070917;pointer-events:none}
+#lily{background:radial-gradient(closest-side,rgba(255,205,226,.20),transparent)}
+#pond{border-radius:30% 0 0 70%}
+#moon::before,#pond::before,#bench::before,#lily::before{content:"";position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,234,244,.52),rgba(255,222,238,.20) 48%,transparent);opacity:0}
+#pond::before{inset:0}
+.inside #lily::before{animation:breathe 32s 14s infinite}.inside #moon::before{animation:breathe 32s 22s infinite}.inside #bench::before{animation:breathe 32s 30s infinite}.inside #pond::before{animation:breathe 32s 38s infinite}
+@keyframes breathe{0%,22%,100%{opacity:0}10%{opacity:1}}
+#garden>button:focus-visible>span,.plain #garden>button>span{opacity:1}
+@media(hover:hover){#garden>button:hover>span{opacity:1}}
+.fly{width:44px;height:44px;margin:-22px}
+.fly::before{content:"";position:absolute;inset:-13px;pointer-events:none;background:radial-gradient(closest-side,#fffbe6 4%,#ffe2a0 9%,rgba(255,196,104,.42) 18%,rgba(255,170,80,.12) 48%,transparent)}
+#asleep{width:44px;height:44px;margin:-22px;background:radial-gradient(closest-side,rgba(255,206,140,.75) 5%,rgba(255,180,100,.14) 16%,transparent 34%)}
+.note{max-width:194px;width:max-content;padding:.7em .9em;font-size:20px;line-height:1.25;text-align:center;text-wrap:balance;border-radius:0;color:#fdf6ff;text-shadow:0 0 10px rgba(214,206,255,.8),0 0 3px #0a0c28;background:radial-gradient(closest-side,rgba(9,11,38,.78) 30%,rgba(9,11,38,.45) 62%,transparent);transition:opacity 3s;animation:appear 3s}
+.note.sunk{opacity:0!important}
+.note b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding:0 .12em;font-weight:400;overflow-wrap:anywhere}
+#title{position:absolute;inset:26% 24px auto;text-align:center;pointer-events:none;opacity:0;text-shadow:0 0 22px #0b0d24}
+#title h1{font-size:clamp(27px,6vmin,46px);font-weight:400;line-height:1.25;text-wrap:balance}
+#title p{margin-top:.7em}
+.inside #title{animation:pass 13s 3s both}
+#title>*{transition:opacity 1s}
+body:has(dialog[open]) #title>*{opacity:0}
+@keyframes pass{0%,100%{opacity:0}25%,70%{opacity:1}}
+#piano{position:absolute;left:12px;top:12px;min-height:44px;padding:0 14px;font-size:16px;color:var(--soft)}
+#piano[aria-pressed=false]{text-decoration:line-through;opacity:.7}
+
+/* words, when something is touched */
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:24px;background:none;color:inherit;outline:0;text-align:center;opacity:0;transition:opacity 1s,display 1s allow-discrete,overlay 1s allow-discrete}
+dialog[open]{display:flex;flex-direction:column;align-items:center;gap:22px;opacity:1;animation:appear 1.6s}
+dialog::before,dialog::after{content:"";margin:auto}
+dialog:not([open]){pointer-events:none}
+dialog::backdrop{background:none}
+dialog>p{max-width:19em;font-size:clamp(23px,4.6vmin,33px);line-height:1.4;text-wrap:balance;text-shadow:0 0 26px #0a0c22,0 0 6px rgba(7,9,23,.8);white-space:pre-line;overflow-wrap:anywhere}
+#enter,dialog button{min-height:44px;padding:0 22px;border-radius:99px;background:rgba(9,11,32,.42);box-shadow:inset 0 0 0 1px rgba(248,234,240,.26)}
+dialog form{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#firefly-open,#moon-open,#note-open{background:radial-gradient(80% 60%,rgba(8,10,30,.62),rgba(8,10,30,.18))}
+#asleep-open::before,#pond-open::before,#lily-open::before,#bench-open::after{margin:0}
+#asleep-open{padding-top:12vh;background:radial-gradient(100% 50% at 50% 28%,rgba(8,10,30,.7),transparent)}
+#bench-open{padding-bottom:6vh}
+#bench-open p{animation:pass 14s 2s both}
+#pond-open{padding-top:5vh;background:linear-gradient(rgba(8,10,30,.72) 40%,transparent 75%)}
+#write{max-width:420px}
+#write>*{flex-basis:100%}
+#write button{flex:0 1 auto}
+#write label{font-size:clamp(23px,4.6vmin,33px)}
+#heavy{height:5.2em;resize:none;padding:12px 16px;border-radius:14px;background:rgba(9,11,32,.5);box-shadow:inset 0 0 0 1px rgba(248,234,240,.3);user-select:text}
+#heavy:focus-visible{border-radius:14px;outline:1px solid rgba(248,234,240,.6);outline-offset:0}
+#heavy::placeholder{color:var(--soft)}
+#lily-open{background:rgba(8,9,28,.74);padding-block:6vh}
+#lily-open article{max-width:27em;text-align:left;display:grid;gap:1.05em;font-size:20px}
+@media(prefers-reduced-motion:reduce){#intro span,#enter,#intro small{animation-delay:.3s!important}#intro{transition-duration:1s}#garden>button::before{animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Every word in the garden is in this part of the file. Change any of them. -->
+
+<section id="intro">
+  <p>you spend so much of your time being everything everyone needs you to be.</p>
+  <p>so i made you somewhere you can simply be.</p>
+  <button id="enter">come in</button>
+  <small>there’s quiet piano inside</small>
+</section>
+
+<main id="garden" inert>
+  <canvas id="far"></canvas>
+  <button id="pond"><span>the water</span></button>
+  <div id="afloat"></div>
+  <canvas id="near"></canvas>
+  <button id="moon"><span>the moon</span></button>
+  <button id="bench"><span>the bench</span></button>
+  <button id="lily"><span>a lily</span></button>
+  <button id="asleep" aria-label="a firefly with its light out"></button>
+  <div id="title">
+    <h1>a place where nothing is expected of you.</h1>
+    <p>touch whatever you like. or just stay.</p>
+  </div>
+  <button id="piano" aria-pressed="true">piano</button>
+</main>
+
+<!-- one firefly for each line -->
+<ul id="fireflies" hidden>
+  <li>you don’t need a good enough reason to be tired.</li>
+  <li>you can leave messages unanswered tonight. even mine.</li>
+  <li>whatever didn’t get done today is allowed to wait.</li>
+  <li>you don’t have to explain it again. i believed you the first time.</li>
+  <li>drop your shoulders. unclench your jaw. that’s it. that’s the whole thing.</li>
+  <li>you don’t have to be okay for me to want you around.</li>
+  <li>rest isn’t a reward. you can just have it.</li>
+  <li>you are not hard to care about.</li>
+  <li>nobody is keeping score here.</li>
+</ul>
+<dialog id="firefly-open"><p tabindex="-1" autofocus></p><form method="dialog"><button>okay</button></form></dialog>
+
+<dialog id="bench-open">
+  <p tabindex="-1" autofocus>sit as long as you like. the rain isn’t going anywhere.</p>
+  <form method="dialog"><button>get up</button></form>
+</dialog>
+
+<dialog id="pond-open">
+  <form id="write" method="dialog">
+    <label for="heavy" tabindex="-1" autofocus>what’s been heavy?</label>
+    <textarea id="heavy" autocomplete="off"></textarea>
+    <button value="float">let it float</button>
+    <button value="leave">not tonight</button>
+    <small>it floats here for as long as this device remembers it. it isn’t sent to anyone. not even me.</small>
+  </form>
+</dialog>
+<dialog id="note-open"><p tabindex="-1" autofocus></p><form method="dialog"><button>leave it there</button><button value="sink">let it sink</button><button value="another">add another</button></form></dialog>
+
+<dialog id="lily-open">
+  <article tabindex="-1" autofocus>
+    <p>hi.</p>
+    <p>you don’t have to do anything with this letter. you don’t even have to answer it.</p>
+    <p>thank you for telling me how today really was. i know it’s easier to say you’re fine.</p>
+    <p>people see what you get done. i see it too, and it’s a lot. but it isn’t what i think about when i think about you. i think about how you talk when you’re not trying to get anything right. what makes you laugh. the quiet you, at the end of the day, when there’s no one left to take care of.</p>
+    <p>that’s who i like. she doesn’t have to finish anything first.</p>
+    <p>so if you got nothing done tomorrow, nothing would change here. you could show up tired, empty-handed, with nothing interesting to say, and i’d be just as glad it was you.</p>
+  </article>
+  <form method="dialog"><button>fold it back up</button></form>
+</dialog>
+
+<dialog id="moon-open"><p tabindex="-1" autofocus>today is over, and you did enough of it.
+goodnight.</p><form method="dialog"><button>goodnight</button></form></dialog>
+
+<dialog id="asleep-open"><p tabindex="-1" autofocus>even on the days you have absolutely nothing left to give, you are still someone i would choose to spend my time with.</p><form method="dialog"><button>okay</button></form></dialog>
+
+<!-- The garden itself. -->
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HZ = .05;                                    // the horizon; the screen is 2 units tall, 0 in the middle
+let W, H, A, T = 40, last = 0;
+
+// a garden that is the same every time she comes back
+let seed = 11;
+const rnd = (a = 0, b = 1) => a + (b - a) * (seed = seed * 16807 % 2147483647) / 2147483647;
+
+// where the camera is, and how the evening is; each value drifts towards its goal
+const now = {x: 0, y: 0, z: 0, rain: 0, hum: 0, bloom: .34}, goal = {...now}, speed = {};
+const drift = dt => { for (const k in now) {
+  const s = k === 'rain' ? .5 : k === 'hum' ? 30 : 1.5;
+  speed[k] = (speed[k] || 0) + ((goal[k] - now[k]) * s - (speed[k] || 0) * 2 * Math.sqrt(s)) * dt;
+  now[k] += speed[k] * dt;
+} };
+// a point in the garden (x across, y up, z away) to a point on the screen
+const see = (x, y, z) => [(x - now.x) / (z - now.z), HZ + (y - now.y - 1) / (z - now.z)];
+const px = ([x, y]) => [W / 2 + x * H / 2, H / 2 - y * H / 2];
+
+let called = null, gathered = false, speaking = null, ripple = 0, tired = 0;
+const REST = [-.05, -.35];                         // where one of them is resting, in the grass at the foot of the bench
+const flies = $$('#fireflies li').map((li, i, all) => {
+  const el = document.createElement('button');
+  el.className = 'fly'; el.ariaLabel = 'a firefly';
+  $('#asleep').before(el);
+  return {el, words: li.textContent, side: (i + .5) / all.length * 2 - 1, high: -.62 + .8 * (i * .618 % 1), p: i * 2.4, x: 0, y: -.3, glow: 0, size: 1};
+});
+const drops = Array.from({length: 6}, () => [0, 0, -99]);
+const drop = (x, z) => { drops.unshift([x, z, T]); drops.pop(); };
+
+const SHORE = `float shore(float x){ return 2. + 5.*(1.-exp(-.75*max(.45-x,0.))) + .18*pow(max(x-.8,0.),1.5); }`;
+const shore = x => 2 + 5 * (1 - Math.exp(-.75 * Math.max(.45 - x, 0))) + .18 * Math.max(x - .8, 0) ** 1.5;
+const HEAD = `#version 300 es
+precision highp float;
+uniform float A, T, rain, hum, bloom; uniform vec2 R; uniform vec3 cam, fly[${flies.length}], drops[6];
+float fade(float a, float b, float x){ x = clamp((x-a)/(b-a), 0., 1.); return x*x*(3.-2.*x); }   // smoothstep that may also run downwards
+float h(vec2 p){ vec3 q = fract(p.xyx*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3.-2.*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+1.), f.x), f.y); }
+`;
+
+// sky, moon, trees and water
+const FAR = HEAD + SHORE + `
+out vec4 o;
+const vec2 MOON = vec2(.2,.58);
+const vec3 SILVER = vec3(.60,.60,.92);
+float fbm(vec2 p){ return n(p)*.5 + n(p*2.1+7.)*.25 + n(p*4.3+3.)*.15 + n(p*8.7)*.1; }
+float crown(float x){ return abs(2.*n(vec2(x,1.7))-1.); }
+
+vec3 sky(vec2 p){
+  float r = length(p-MOON)/.085;
+  vec3 c = mix(vec3(.27,.21,.39), vec3(.075,.085,.23), fade(-.05,.45,p.y));
+  c = mix(c, vec3(.020,.026,.085), fade(.35,1.05,p.y));
+  vec2 g = p*34., id = floor(g); float s = h(id);
+  c += fade(.10,0.,length(fract(g)-.2-.6*vec2(h(id+5.),h(id+11.)))) * step(.9,s) * (.55+.45*sin(T*(.5+2.*h(id+2.))+s*99.)) * fade(.15,.6,p.y) * vec3(.8,.82,1.);
+  c += SILVER*(.42*exp(-r*.55) + .21/(1.+r*r*.045))*(1.+hum);
+  if (r < 1.1) c = mix(c, vec3(1.,.97,.93)*(.80+.42*fbm((p-MOON)*21.+4.))*(1.-.12*r*r)*(1.+.2*hum), fade(1.04,.96,r));
+  float k = fade(.36,.74,fbm(vec2(p.x*1.2-T*.008, p.y*4.+2.)))*fade(.10,.45,p.y);
+  c = mix(c, mix(vec3(.085,.085,.21), vec3(.60,.58,.80), exp(-r*.3)), k*mix(.38,.8,rain));
+  vec3 mist = mix(vec3(.23,.21,.41), SILVER*.72, exp(-abs(p.x-MOON.x)*2.2));
+  if (p.y < .5) for (int i=0; i<3; i++) {
+    float f = float(i), x = p.x+f*9.7;
+    float top = .10-.03*f + (.10-.035*f)*crown(x*(2.2+f*1.4)) + (.018+.012*f)*crown(x*(9.+4.*f)+f) + .006*(1.+f)*n(vec2(x*(40.+30.*f),f));
+    c = mix(c, mix(vec3(.155,.145,.30), vec3(.030,.036,.095), f*.5), fade(.003,-.003,p.y-top));
+    c = mix(c, mist, (.46-.10*f)*exp(-max(p.y,0.)*13.)*(.3+fbm(vec2(p.x*1.7+T*.02+f*3., p.y*7.+f))));
+  }
+  return c;
+}
+
+void main(){
+  vec2 p = (2.*gl_FragCoord.xy-R)/R.y; p.y -= ${HZ};
+  vec3 c;
+  if (p.y > 0.) c = sky(p);
+  else {
+    float d = (1.+cam.y)/(-p.y+1e-3);
+    vec2 g = vec2(p.x*d, d) + cam.xz;                                    // the spot on the ground being looked at
+    float in_ = min(g.y - shore(g.x) - .22*n(g*vec2(3.,1.)), (42.-g.y)*.1);
+    float grass = n(vec2(p.x*70.+n(g*4.)*3., p.y*11.))*.55 + n(g*vec2(5.,2.5))*.45;
+    vec3 land = mix(vec3(.014,.022,.036), vec3(.075,.10,.125), grass*grass) * (.45+.8*exp(-abs(p.x-MOON.x)*1.3)) * fade(-1.,-.2,p.y);
+    // waves, rings, rain
+    vec2 w = vec2(n(g*3.+T*.35)-.5, n(g*vec2(2.,5.)+vec2(T*.2,-T*.5))-.5) + .5*vec2(n(g*9.-T*.5)-.5, n(g*vec2(6.,14.)+T*.6)-.5);
+    for (int i=0; i<6; i++) {
+      vec2 v = g-drops[i].xy; float a = T-drops[i].z, e = length(v)-a*.7;
+      w += v/(length(v)+.01)*cos(e*24.)*exp(-e*e*16.-a*.55)*1.6;
+    }
+    if (rain > .01) for (int i=0; i<2; i++) {
+      vec2 q = g*(2.6+float(i)*1.3)+float(i)*17., id = floor(q); float a = fract(T*.8+h(id));
+      vec2 v = fract(q)-.3-.4*vec2(h(id+3.),h(id+8.)); float e = length(v)-a*.42;
+      w += v/(length(v)+.01)*cos(e*46.)*exp(-e*e*260.)*(1.-a)*2.6*rain*exp(-d*.10);
+    }
+    vec2 q = vec2(p.x+w.x*.045, max((-p.y-.024)*2.2+w.y*.15, .002));
+    vec3 water = sky(q)*mix(vec3(.90,.92,1.), vec3(.42,.46,.62), fade(0.,.6,-p.y));
+    float aside = (p.x-MOON.x)/(.05-.22*p.y), path = exp(-aside*aside);
+    water += vec3(.95,.90,1.)*path*fade(.30,.72,n(g*vec2(7.,20.)+vec2(0.,T*.9))*n(g*vec2(12.,31.)-vec2(T*.3,T*.7))+w.y*.25)*(.85-.45*rain)*exp(-d*.03)*fade(.4,1.9,d);
+    for (int i=0; i<${flies.length}; i++) {
+      vec2 v = vec2(p.x-fly[i].x+w.x*.03, p.y+max(fly[i].y-${HZ},-.1)*.5+.10+w.y*.05)*vec2(26.,7.);
+      water += vec3(1.,.70,.34)*fly[i].z*exp(-dot(v,v))*.30;
+    }
+    water *= .35+.65*fade(0.,.5,in_);
+    c = mix(land, water, fade(0.,.05,in_));
+    c += SILVER*.10*fade(.05,.0,abs(in_-.03))*(.4+path);
+    c = mix(c, mix(vec3(.23,.21,.41), SILVER*.72, exp(-abs(p.x-MOON.x)*2.2)), .55*exp(p.y*26.)*(.3+n(vec2(p.x*2.+T*.03,p.y*20.))));
+  }
+  o = vec4(c+(h(gl_FragCoord.xy+fract(T)*61.)-.5)/160., 1);
+}`;
+
+// everything that grows, the bench, and the rain are one ribbon, bent in different ways
+const RIBBON = HEAD + `
+layout(location=0) in vec2 q;
+layout(location=1) in vec4 a;
+layout(location=2) in vec4 b;
+layout(location=3) in vec4 c;
+out vec3 N, V, warm; out vec2 uv; flat out vec3 kind; out float dist;
+void main(){
+  float u = q.x, v = q.y, k = a.w;
+  vec3 P = a.xyz; N = vec3(0,0,-1);
+  float wind = sin(T*.7+a.x*2.5)*.6 + sin(T*1.3+a.x*5.+a.z)*.4;
+  if (k < 3.) {                                                          // 0 petal, 1 leaf or grass, 2 stamen
+    float open = b.w < 0. ? bloom : b.w;
+    vec3 ax = vec3(sin(b.x)*cos(b.y), sin(b.y), -cos(b.x)*cos(b.y)), e = vec3(cos(b.x),0.,sin(b.x));
+    vec3 out_ = e*cos(b.z)+cross(ax,e)*sin(b.z), side = cross(ax,out_);
+    vec2 t = k < 1. ? vec2(mix(.10,.50,open), mix(-.20,2.35,open)) : k < 2. ? vec2(.06+.4*open, .3+1.8*open) : vec2(.08,.16+.55*open);
+    vec2 s = vec2(0); for (int i=0; i<8; i++) { float th = mix(t.x,t.y,pow(u*(float(i)+.5)/8.,1.5)); s += vec2(sin(th),cos(th)); }
+    s *= u*c.x/8.;
+    float th = mix(t.x,t.y,pow(u,1.5)), wide = c.y*(k > 1. ? (u > .93 ? 2.1 : .5) : pow(max(sin(3.1416*pow(u,.86)),0.),.78)), cup = 0.;
+    if (k < 1.) { wide *= mix(.55,1.,open); cup = mix(.55,-.30,u)+sin(u*17.+c.z*40.+v*1.5)*.22*open*u; }
+    vec3 in_ = ax*sin(th)-out_*cos(th);
+    P += out_*s.x + ax*s.y + side*v*wide + in_*cup*v*v*wide;
+    N = normalize(in_-side*2.*cup*v);
+  } else if (k < 4.) {                                                   // stem, from a to b
+    vec3 m = vec3(a.x, b.y*.75, a.z);
+    P = mix(mix(a.xyz,m,u), mix(m,b.xyz,u), u); P.x += v*c.y; N = vec3(v,0.,-sqrt(1.001-v*v));
+  } else if (k < 5.) {                                                   // plank, with sides b and c
+    P += b.xyz*u + c.xyz*(v*.5+.5); N = normalize(cross(b.xyz,c.xyz)); wind = 0.;
+  } else if (k < 6.) {                                                   // a branch hanging down
+    P += vec3(u*u*(wind*.10+b.x), -u*c.x, 0.); P.x += v*c.y*(1.-u*.35); N = normalize(vec3(v*.8,.35,-.6)); wind = 0.;
+  } else {                                                               // rain
+    float y = 1.15-2.4*fract(c.z+T*1.7/a.z);
+    P = cam+vec3(a.x*a.z-u*.012, (y-${HZ})*a.z+1.+u*.17, a.z); P.x += v*.0016; wind = 0.;
+  }
+  P.x += wind*.055*P.y*P.y;
+  vec3 r = P-cam; vec2 s = vec2(r.x, r.y-1.)/max(r.z,.05)+vec2(0.,${HZ});
+  warm = vec3(0); for (int i=0; i<${flies.length}; i++) { vec2 d = s-fly[i].xy; warm += vec3(1.,.68,.32)*fly[i].z*exp(-dot(d,d)*60.); }
+  uv = q; V = vec3(s.x, s.y-${HZ}, 1.); kind = c.wzw; kind.x = k; dist = r.z;
+  gl_Position = vec4(r.x/A, ${HZ}*r.z+r.y-1., r.z-.16, r.z);
+}`;
+const LIGHT = HEAD + `
+in vec3 N, V, warm; in vec2 uv; flat in vec3 kind; in float dist;
+out vec4 o;
+void main(){
+  float k = kind.x, u = uv.x, e = abs(uv.y);
+  if (k > 5.) { o = vec4(vec3(.62,.68,.95)*.34*rain*(1.-e)*fade(0.,.3,u)*exp(-dist*.12), 0.); return; }
+  vec3 see = normalize(V), n_ = normalize(N); bool inner = dot(n_,see) < 0.; if (!inner) n_ = -n_;
+  vec3 L = normalize(vec3(.22,.66,.70)), c; float through = .3;
+  if (k < 1.) {
+    c = mix(vec3(.74,.17,.40), vec3(.93,.60,.74), fade(.0,.60,e*.9+u*.18));
+    c = mix(c, vec3(1.,.90,.94), fade(.55,1.,e+u*u*.25));
+    c = mix(vec3(.72,.80,.42), c, fade(.02,.24,u));
+    vec2 g = vec2(u*24.,uv.y*6.5+kind.y*9.), id = floor(g);
+    c = mix(c, vec3(.42,.03,.17), .85*step(.45,h(id))*fade(.34,.20,length(fract(g)-.5))*fade(.10,.2,u)*fade(.62,.4,u)*fade(.8,.5,e));
+    c *= 1.-.10*fade(.5,1.,sin(uv.y*30.))*fade(.95,.3,e);
+    c = mix(c, c*vec3(.72,.60,.68), fade(.10,.0,e)*.7);
+    if (!inner) c = mix(c, vec3(.93,.70,.78), .55);
+    c *= vec3(.93,.80,.90)*mix(1., .45+.55*fade(.2,.75,u), kind.z);
+    through = .62;
+  } else if (k < 2.) { c = vec3(.10,.20,.15)*(.7+.6*kind.y)*(.8+.4*u); through = .55; }
+  else if (k < 3.) c = u > .93 ? vec3(.40,.15,.06) : vec3(.72,.82,.56);
+  else if (k < 4.) c = vec3(.10,.19,.13);
+  else if (k < 5.) c = vec3(.29,.23,.225)*(.65+.5*n(vec2(u*5.+kind.z*50.,uv.y*9.)))*(.85+.3*n(vec2(u*60.,uv.y*3.+kind.z*30.)));
+  else {
+    float s = fract(u*kind.z+(uv.y > 0. ? .5 : 0.)), leaf = .5*sin(3.1416*min(e*1.04,1.))*.62;
+    if (e > .07 && abs(s-e*.62-.12) > leaf*.36) discard;
+    c = vec3(.10,.17,.16)*(.6+.8*e); through = .8;
+  }
+  float d = dot(n_,L), rim = pow(max(1.-abs(dot(n_,see)),0.),3.);
+  vec3 lit = mix(vec3(.13,.13,.25), vec3(.30,.31,.50), .5+.5*n_.y) + vec3(.80,.80,1.)*(max(d,0.)+max(-d,0.)*through) + 1.5*(1.-exp(-warm));
+  c = c*lit + vec3(.42,.44,.70)*rim*(k < 1. ? .30 : .22);
+  if (k < 3.) c *= mix(1., fade(-.02,.34,u)*.6+.4, k < 1. ? 1. : .8);                    // darker towards the heart
+  o = vec4(mix(c, vec3(.17,.16,.32), fade(2.6,14.,dist)*.8), 1);
+}`;
+
+const parts = []; let dry = 0;
+const put = (...v) => parts.push(...v);
+const flower = (x, y, z, yaw, pitch, size, open) => {
+  for (let i = 0; i < 6; i++) put(x, y, z, 0, yaw, pitch, i * Math.PI / 3 + .25, open, size * (i % 2 ? 1 : 1.04), size * (i % 2 ? .31 : .22), rnd(), 1 - i % 2);
+  for (let i = 0; i < 7; i++) put(x, y, z, 2, yaw, pitch, i * 1.05, i < 6 ? open : 0, size * (i < 6 ? .66 : .8), size * .025, 0, 0);
+};
+const leaf = (x, y, z, open, long, wide) => put(x, y, z, 1, rnd(0, 6.28), 1.57, 0, open, long, wide, rnd(), 0);
+const lily = (x, z, tall, size, yaw, pitch, open = 1) => {
+  const top = x + rnd(-.05, .05);
+  put(x, 0, z, 3, top, tall, z, 0, 0, .008, 0, 0);
+  for (let i = 0; i < 9; i++) { const u = .12 + i * .085; leaf(x + (top - x) * u * u, tall * u, z, rnd(.45, .8), rnd(.16, .26), rnd(.016, .024)); }
+  flower(top, tall, z, yaw, pitch, size, open);
+};
+const box = (x, y, z, w, tall, deep) => {                                // part of the bench, turned a little to face the moon
+  const s = Math.sin(-.36), c = Math.cos(-.36), at = (x, y, z) => [-.74 + x * c - z * s, y, 3.25 + x * s + z * c], o = at(x, y, z), to = (...p) => at(...p).map((v, i) => v - o[i]), r = rnd();
+  const long = to(x + w, y, z), up = [0, tall, 0], back = to(x, y, z + deep);
+  put(...o, 4, ...long, 0, ...up, r);
+  put(o[0], o[1] + tall, o[2], 4, ...long, 0, ...back, r);
+  put(o[0] + long[0], o[1], o[2] + long[2], 4, ...back, 0, ...up, r);
+};
+const plant = () => {
+  parts.length = 0; seed = 11;
+  // the bench
+  for (const x of [-.56, .50]) { box(x, 0, 0, .06, .66, .05); box(x, 0, .34, .06, .46, .05); box(x - .01, .44, 0, .08, .03, .40); }
+  for (let i = 0; i < 4; i++) box(-.56, .295, .02 + i * .092, 1.12, .025, .078);
+  for (let i = 0; i < 3; i++) box(-.58, .37 + i * .105, -.012 - i * .012, 1.16, .075, .022);
+  // the lily with the letter in it, then the rest
+  lily(.27, 1.5, .40, .30, .10, .12, -1);
+  for (const [x, z, tall, size, yaw, pitch, open] of [
+    [-.42, 1.20, .27, .29, .75, .18, 1], [-.64, 1.46, .50, .25, .30, -.10, .95], [-.20, 1.32, .15, .20, -.55, .50, .9],
+    [.55, 1.14, .24, .29, -.95, .20, 1], [.68, 1.50, .58, .25, -.40, -.08, .95], [.86, 1.80, .52, .20, -1.1, .05, .8], [.05, 1.30, .11, .19, .65, .55, 1],
+    [-.50, 1.62, .56, .16, .5, 1.15, .02], [.60, 1.62, .56, .15, -.6, 1.2, .02], [-.72, 1.7, .60, .20, 1.2, .1, .7],
+    [-1.12, 4.9, .52, .30, .4, .1, 1], [-.93, 5.2, .60, .28, -.2, .1, 1], [-1.35, 4.7, .42, .30, .6, .2, 1], [-1.55, 5.1, .66, .28, .1, .1, 1]]) lily(x, z, tall, size, yaw, pitch, open);
+  for (let x = .62; x < A * 1.1; x += .085) for (const s of [-1, 1]) {
+    const z = rnd(1.1, 2.3), bud = rnd() < .22; lily(s * (x + rnd(-.05, .05)) * z, z, rnd(.12, .42) + z * .10, bud ? .15 : rnd(.18, .30), -s * rnd(-.3, 1.2), bud ? 1.15 : rnd(-.15, .5), bud ? .02 : rnd(.75, 1));
+  }
+  // grass, thick at the front and along the edge of the water
+  for (let i = 0; i < 260 + 340 * A; i++) {
+    const z = 1 + 1.1 * rnd() ** 1.4, x = rnd(-1, 1) * A * z * 1.1; if (z < shore(x)) leaf(x, 0, z, rnd(.0, .5), rnd(.10, .30), rnd(.004, .009));
+  }
+  for (let i = 0; i < 130 + 120 * A; i++) { const x = rnd(-1.4 - A, 1 + 2 * A); leaf(x, 0, shore(x) - rnd(-.05, .5), rnd(0, .4), rnd(.10, .26), rnd(.004, .009)); }
+  // branches hanging into view
+  for (let i = 0; i < 30; i++) { const z = rnd(1.5, 2.3), s = i % 4 ? -1 : 1, long = rnd(.35, 1.2) * z * (s < 0 ? 1 : .55); put(s * (A - rnd() ** 1.6 * .34) * z, 1 + 1.08 * z, z, 5, rnd(-.03, .05), 0, 0, 0, long, .042, rnd(), long * 17); }
+  dry = parts.length / 12;
+  if (!still) for (let i = 0; i < 130 + 190 * A; i++) put(rnd(-A, A), 0, .7 + 4.5 * rnd() ** 1.6, 6, 0, 0, 0, 0, 0, 0, rnd(), 0);
+};
+
+let far, near, sharp = 1;
+const studio = (id, vs, fs, options) => {
+  const gl = $(id).getContext('webgl2', options); if (!gl) return;
+  const p = gl.createProgram(), at = {};
+  for (const [type, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(id, gl.getShaderInfoLog(s));
+  }
+  gl.linkProgram(p); gl.useProgram(p);
+  const u = name => at[name] ??= gl.getUniformLocation(p, name);
+  return {gl, light() {
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+    for (const [k, v] of Object.entries({A, T, rain: now.rain, hum: now.hum, bloom: now.bloom})) gl.uniform1f(u(k), v);
+    gl.uniform2f(u('R'), gl.canvas.width, gl.canvas.height); gl.uniform3f(u('cam'), now.x, now.y, now.z);
+    gl.uniform3fv(u('fly'), flies.flatMap(f => [f.x, f.y, f.glow])); gl.uniform3fv(u('drops'), drops.flat());
+  }};
+};
+const build = () => {
+  far = studio('#far', `#version 300 es
+void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }`, FAR, {antialias: false, alpha: false});
+  near = studio('#near', RIBBON, LIGHT, {antialias: true});
+  if (!far || !near) return document.body.classList.add('plain');        // no WebGL: a plain night sky, with everything named
+  const gl = near.gl, mesh = [], order = [], U = 18, S = 6;
+  for (let i = 0; i <= U; i++) for (let j = 0; j <= S; j++) {
+    mesh.push(i / U, j / S * 2 - 1);
+    if (i < U && j < S) { const k = i * (S + 1) + j; order.push(k, k + 1, k + S + 1, k + 1, k + S + 1, k + S + 2); }
+  }
+  near.size = order.length;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  for (const i of [1, 2, 3]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  fit();
+};
+const fit = () => {
+  W = innerWidth; H = innerHeight; A = W / H;
+  const d = Math.min(devicePixelRatio, 2);
+  for (const [s, k] of [[far, .75], [near, 1]]) if (s) { s.gl.canvas.width = W * d * k * sharp; s.gl.canvas.height = H * d * k * sharp; }
+  plant();
+  near?.gl.bufferData(near.gl.ARRAY_BUFFER, new Float32Array(parts), near.gl.STATIC_DRAW);
+  const place = (id, [x, y], w, tall) => { const [l, t] = px([x, y]); $(id).style.cssText = `width:${w * H / 2}px;height:${tall * H / 2}px;transform:translate(${l}px,${t}px) translate(-50%,-50%)`; };
+  place('#moon', [.2, .58 + HZ], .26, .26); place('#pond', [.17, -.2], .66, .46);     // all the water, so there is always some left around her words
+  place('#bench', [-.225, -.14], .34, .24); place('#lily', [.21, -.39], .26, .26);
+  const [x, y] = px(REST); $('#asleep').style.transform = `translate(${x}px,${y}px)`;
+};
+
+const frame = t => {
+  requestAnimationFrame(frame);
+  const before = last, dt = Math.min(t - last, 50) / 1000; last = t;
+  if (still) Object.assign(now, goal); else { T += dt; drift(dt); }
+  if (T > ripple) { drop(.3 + Math.random() * 1.2, 2.8 + Math.random() * 2.5); ripple = T + 6 + Math.random() * 6; }
+  if (speaking) { ear.getFloatTimeDomainData(heard); goal.hum = Math.min(1.3, 7 * Math.sqrt(heard.reduce((s, v) => s + v * v, 0) / heard.length)); }
+  // phones that struggle get a softer picture, not a slower one
+  tired = Math.max(0, tired + (t - before > 36 ? 1 : -1)); if (tired > 80 && sharp > .5) { sharp *= .8; tired = 0; fit(); }
+  for (const f of flies) {
+    const a = f.side * 3.14 + T * .05, [tx, ty] = f === called ? [0, .31] : gathered ? [REST[0] + Math.cos(a) * .19, REST[1] + Math.sin(a) * .10 + .02 * Math.sin(T * .5 + f.p)]
+      : [f.side * Math.min(A, 1.5) * .84 + .06 * Math.sin(T * .23 + f.p) + .03 * Math.sin(T * .57 + f.p * 2), f.high + .05 * Math.sin(T * .31 + f.p * 1.7) + .02 * Math.sin(T * .8 + f.p)];
+    const pull = still ? 1 : 1 - Math.exp(-dt * 1.3);
+    f.x += (tx - f.x) * pull; f.y += (ty - f.y) * pull;
+    f.size += ((f === called ? 1.7 : 1) - f.size) * pull; f.glow = f === called ? 1 : .55 + .45 * Math.sin(T * (.7 + .05 * (f.p % 3)) + f.p);
+    const [x, y] = px([f.x, f.y]); f.el.style.transform = `translate(${x}px,${y}px) scale(${f.size})`; f.el.style.opacity = .3 + .7 * f.glow;
+  }
+  let z = 3.2, k = 0;                                                    // the newest is closest; each older one floats just beyond it, out towards the horizon
+  for (const n of [...afloat].reverse()) {
+    if (n.sunk) n.y -= dt * .06;
+    else {
+      const half = (n.el.offsetHeight - 20) * .00365, pull = still ? 1 : 1 - Math.exp(-dt * .7);
+      z *= 1 + half; n.z += (z - n.z) * pull; z /= 1 - half;
+      n.across += (.19 + [0, .10, -.04, .13, .05][k % 5] - n.across) * pull; n.el.style.opacity = Math.max(.35, 1 - .13 * k++);
+    }
+    const [x, y] = px(see(n.z * n.across + .05 * Math.sin(T * .13 + n.p), n.y, n.z));
+    n.el.style.transform = `translate(${x}px,${y + 2.5 * Math.sin(T * .9 + n.p)}px) translate(-50%,-50%) scale(${H / 844 * Math.min(1.4, 3.8 / (n.z - now.z))}) rotate(${1.3 * Math.sin(T * .37 + n.p)}deg) perspective(420px) rotateX(36deg)`;
+  }
+  if (far && near) {
+    far.light(); far.gl.drawArrays(far.gl.TRIANGLES, 0, 3);
+    near.light(); near.gl.clear(near.gl.COLOR_BUFFER_BIT | near.gl.DEPTH_BUFFER_BIT);
+    near.gl.drawElementsInstanced(near.gl.TRIANGLES, near.size, near.gl.UNSIGNED_SHORT, 0, now.rain > .01 ? parts.length / 12 : dry);
+  }
+};
+
+/* ---- what happens when something is touched ---- */
+const calm = {x: 0, y: 0, z: 0, rain: 0, hum: 0};
+const views = {
+  bench: {x: -.34, y: -.22, z: 3.35, rain: 1},                           // sitting down
+  pond: {x: .7, y: -.25, z: 1.75}, note: {x: .7, y: -.25, z: 1.75},      // kneeling by the water
+  lily: {x: .2, y: -.2, z: .72, bloom: 1},                               // leaning in; once open, it stays open
+  moon: {hum: .7},
+};
+const open = (id, words) => {
+  const d = $(`#${id}-open`); d.returnValue = '';
+  if (words) d.querySelector('p').textContent = words;
+  Object.assign(goal, calm, views[id]); mix(id); d.showModal(); d.scrollTop = 0;
+  return new Promise(r => d.addEventListener('close', () => { Object.assign(goal, calm); mix(); r(d.returnValue); }, {once: true}));
+};
+for (const id of ['firefly', 'moon', 'asleep', 'note']) $(`#${id}-open`).onclick = e => e.target.closest('button') || e.currentTarget.close();
+
+for (const f of flies) f.el.onclick = async () => { called = f; await open('firefly', f.words); called = null; };
+$('#asleep').onclick = async () => { gathered = true; await open('asleep'); gathered = false; };
+$('#lily').onclick = () => open('lily');
+$('#bench').onclick = async () => {
+  const awake = navigator.wakeLock?.request('screen').catch(() => {});   // the screen stays on while she listens
+  await open('bench'); (await awake)?.release();
+};
+$('#moon').onclick = async () => { const stop = speak(); await open('moon'); stop?.(); };
+
+// what she writes stays on the water. it is kept in this browser and nowhere else
+const KEY = 'floating on the pond', heavy = $('#heavy'), afloat = [];
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({words: afloat.filter(n => !n.sunk).map(n => n.words), unsent: heavy.value})); } catch {} };
+const float = (words, z) => {
+  const el = document.createElement('button'), b = document.createElement('b'), n = {el, words, z, y: 0, across: .19, p: afloat.length * 2.1};
+  el.className = 'note'; b.textContent = words; if (words.length > 40) el.style.fontSize = '17px'; el.append(b); $('#afloat').append(el); afloat.push(n);
+  el.onclick = async () => {
+    const choice = await open('note', words);
+    if (choice === 'another') $('#pond').click();
+    if (choice !== 'sink') return;
+    n.sunk = el.disabled = true; keep(); el.classList.add('sunk'); setTimeout(() => { afloat.splice(afloat.indexOf(n), 1); el.remove(); }, 3000);
+  };
+};
+try { const was = JSON.parse(localStorage.getItem(KEY)); was.words.forEach(w => float(w, 6)); heavy.value = was.unsent; } catch {}
+heavy.oninput = keep;
+$('#pond').onclick = async e => {
+  if (e.clientY) { const z = 1 / Math.max(.05, HZ + (e.clientY - H / 2) / (H / 2)); drop((e.clientX - W / 2) / (H / 2) * z, z); }
+  const choice = await open('pond'), words = heavy.value.trim();
+  if (!choice) return;                                                   // closed with Escape: her words wait in the box
+  heavy.value = ''; if (choice === 'float' && words) { float(words, 2.6); drop(.5, 3); setTimeout(drop, 1500, .7, 3.8); }
+  keep();
+};
+
+/* ---- sound ---- (piano notes: Salamander Grand Piano by Alexander Holm, CC BY 3.0) */
+const fetched = url => fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new OfflineAudioContext(2, 1, 24000).decodeAudioData(b)).catch(() => null);
+const music = fetched('piano.mp3'), voice = fetched('goodnight.mp3');
+const heard = new Float32Array(1024), level = {};
+let ctx, ear, voiced = null, playing = true;
+voice.then(v => voiced = v);
+const rainfall = (() => {                                                // a hush, and a few thousand drops
+  const r = 24000, n = r * 7, buffer = new AudioBuffer({numberOfChannels: 2, length: n, sampleRate: r});
+  for (let c = 0; c < 2; c++) {
+    const d = buffer.getChannelData(c); let low = 0, mid = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; low += (w - low) * .07; mid += (w - mid) * .4; d[i] = low * .28 + mid * .10 + w * .012; }
+    for (let k = 0; k < 1500; k++) {
+      const at = Math.random() * n | 0, f = (700 + 4200 * Math.random() ** 2) * 6.283 / r, a = .22 * Math.random() ** 5 + .012, m = r * (.004 + .02 * Math.random());
+      for (let j = 0; j < m * 4; j++) d[(at + j) % n] += a * Math.sin(j * f * (1 + j / m * .03)) * Math.exp(-j / m) * Math.min(1, j / 20);
+    }
+  }
+  return buffer;
+})();
+const channel = (name, buffer, loop, through) => {
+  const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = loop; s.start();
+  level[name] = ctx.createGain(); level[name].gain.value = 0;
+  (through ? s.connect(through) : s).connect(level[name]).connect(ctx.destination); mix(where); return s;
+};
+let where = '';
+const mix = (id = '') => {                                               // the piano steps back for the rain, and further for a voice
+  where = id; const to = (name, v, slow) => level[name]?.gain.setTargetAtTime(v, ctx.currentTime, slow);
+  to('music', !playing ? 0 : id === 'bench' ? .4 : id === 'moon' && voiced ? .12 : .85, 1.2); to('rain', id === 'bench' ? .8 : 0, 1.6); to('voice', 1, .02);
+};
+const speak = () => {
+  if (!voiced || !ctx) return;
+  const s = speaking = channel('voice', voiced, false, ear);
+  s.onended = () => { if (speaking === s) { speaking = null; goal.hum = 0; mix(); } };
+  return () => { if (speaking === s) { speaking = null; level.voice.gain.setTargetAtTime(0, ctx.currentTime, .3); s.stop(ctx.currentTime + 1.5); } };
+};
+$('#piano').onclick = e => { playing = !playing; e.currentTarget.ariaPressed = playing; mix(where); };
+document.addEventListener('visibilitychange', () => document.hidden || ctx?.resume());
+
+/* ---- the way in ---- */
+let words = 0;
+for (const p of $$('#intro p')) {
+  p.replaceChildren(...p.textContent.trim().split(/\s+/).flatMap(w => { const s = document.createElement('span'); s.textContent = w; s.style.setProperty('--i', words++); return [s, ' ']; }));
+  words += 3;
+}
+$('#intro').style.setProperty('--n', words);
+$('#intro').onclick = () => $('#intro').classList.add('all');            // a tap finishes the sentence sooner
+$('#enter').onclick = async () => {
+  $('#intro').classList.add('gone'); $('#garden').inert = false; document.body.classList.add('inside');
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';  // iPhones: play even with the ringer off
+  ctx = new AudioContext(); ctx.resume(); ear = ctx.createAnalyser(); channel('rain', rainfall, true);
+  const m = await music; if (m) channel('music', m, true);
+};
+Promise.race([document.fonts.load('italic 19px "Sorts Mill Goudy"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => document.body.classList.add('ready'));
+
+$('#far').addEventListener('webglcontextlost', e => e.preventDefault()); $('#near').addEventListener('webglcontextlost', e => e.preventDefault());
+$('#far').addEventListener('webglcontextrestored', build); $('#near').addEventListener('webglcontextrestored', build);
+addEventListener('resize', fit);
+fit(); build(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
